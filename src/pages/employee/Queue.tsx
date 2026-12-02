@@ -59,7 +59,9 @@ export default function Queue() {
             <section className="card space-y-3 p-5">
               <dl className="grid grid-cols-[110px_1fr] gap-y-2.5 rounded-xl border border-slate-100 p-4 text-sm">
                 <dt className="flex items-center gap-2 text-slate-500"><UserIcon size={15} />Customer :</dt><dd className="font-semibold">{cur.name}</dd>
-                <dt className="flex items-center gap-2 text-slate-500"><Building2 size={15} />Company :</dt><dd>{cur.company || '—'}</dd>
+                <dt className="flex items-center gap-2 text-slate-500"><Building2 size={15} />Business :</dt><dd>{cur.company || '—'}</dd>
+                <dt className="flex items-center gap-2 text-slate-500"><FileText size={15} />Loan amount :</dt><dd className="font-semibold">{cur.loanAmount != null ? `₹${cur.loanAmount.toLocaleString('en-IN')}` : '—'}</dd>
+                <dt className="flex items-center gap-2 text-slate-500"><Building2 size={15} />District :</dt><dd>{cur.city || '—'}</dd>
                 <dt className="flex items-center gap-2 text-slate-500"><Phone size={15} />Phone :</dt><dd className="font-semibold">{cur.phone}</dd>
                 <dt className="flex items-center gap-2 text-slate-500"><FileText size={15} />Last Note :</dt><dd className="italic">{cur.lastNote ? `“${cur.lastNote}”` : 'No previous notes'}</dd>
                 {cur.followUpAt && <><dt className="flex items-center gap-2 text-slate-500"><CalendarClock size={15} />Follow-up :</dt><dd>{new Date(cur.followUpAt).toLocaleString()}</dd></>}

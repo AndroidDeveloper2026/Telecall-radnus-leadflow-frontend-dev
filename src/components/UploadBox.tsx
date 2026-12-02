@@ -5,7 +5,7 @@ import { useToast } from '../contexts/ToastContext';
 import { errMsg } from '../utils/format';
 import { Spinner } from './ui';
 
-export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; distribution: { total: number; distribution: { assigned: number }[] } | null }
+export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; distribution: { total: number; distribution: { assigned: number }[] } | null; assignedByName?: { total: number; people: { employeeId: string; name: string; assigned: number }[] } }
 
 /** Drag & drop + distribution options, matching the dashboard reference. */
 export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResult, mode: 'equal' | 'manual') => void; compact?: boolean }) {
@@ -18,7 +18,7 @@ export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResul
     try {
       const fd = new FormData(); fd.append('file', file); fd.append('distribute', String(mode === 'equal'));
       const r = (await api.post<UploadResult>('/uploads/contacts', fd)).data; setResult(r); setFile(null);
-      toast.ok(`${r.inserted} contacts imported${r.distribution ? ' and distributed' : ''}`); onDone(r, mode);
+      toast.ok(`${r.inserted} contacts imported${r.assignedByName?.total ? `, ${r.assignedByName.total} assigned by name` : ''}${r.distribution ? ' and distributed' : ''}`); onDone(r, mode);
     } catch (e) { toast.err(errMsg(e)); } finally { setBusy(false); }
   };
   return (
@@ -30,7 +30,7 @@ export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResul
         {!file && <p className="text-xs text-slate-400">or</p>}
         <input ref={input} type="file" accept=".csv,.xlsx,.xls" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         <button className="btn-primary" onClick={() => input.current?.click()}><FolderOpen size={16} />Browse Files</button>
-        <p className="text-[11px] text-slate-400">Columns: name, phone (required), email, company, city</p>
+        <p className="text-[11px] text-slate-400">Columns: S.no, Date, Customer Name, Phone Number, Business, Loan amount, District, Assigned person. Rows with an Assigned person go to that telecaller automatically.</p>
       </div>
       <div className="rounded-xl bg-slate-50 p-4">
         <p className="mb-3 text-sm font-bold">Distribution Options</p>
@@ -41,6 +41,7 @@ export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResul
         {result && (
           <div className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-600" role="status">
             <p><b className="text-green-600">{result.inserted}</b> imported · <b className="text-amber-600">{result.duplicates}</b> duplicates · <b className="text-red-600">{result.invalid}</b> invalid</p>
+            {result.assignedByName?.people.map((p) => <p key={p.employeeId}>{p.name}: <b>{p.assigned}</b> assigned</p>)}
             {result.errors.slice(0, 4).map((e) => <p key={e.row} className="text-red-500">Row {e.row}: {e.reason}</p>)}
           </div>
         )}
