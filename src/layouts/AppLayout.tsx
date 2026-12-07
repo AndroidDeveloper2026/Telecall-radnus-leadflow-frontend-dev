@@ -5,6 +5,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { get, patch, warmUp } from '../services/api';
 import { useSocketEvent } from '../hooks/hooks';
 import { DeptBadges, Logo } from '../components/ui';
+import { CallAlertChip, CallAlertModal } from '../components/CallAlerts';
+import { useCallAlerts } from '../hooks/useCallAlerts';
 import { Notice } from '../types';
 import { fmtDate } from '../utils/format';
 import { useToast } from '../contexts/ToastContext';
@@ -41,7 +43,7 @@ function Bell_() {
 }
 
 export default function AppLayout() {
-  const { user, logout } = useAuth(); const nav = useNavigate(); const [side, setSide] = useState(false); const [collapsed, setCollapsed] = useState(false); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const ref = useRef<HTMLDivElement>(null);
+  const { user, logout } = useAuth(); const callAlerts = useCallAlerts(user?.role === 'EMPLOYEE'); const nav = useNavigate(); const [side, setSide] = useState(false); const [collapsed, setCollapsed] = useState(false); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const ref = useRef<HTMLDivElement>(null);
   const [waking, setWaking] = useState(false);
   useEffect(() => { const on = () => setWaking(true); const off = () => setWaking(false); window.addEventListener('api:waking', on); window.addEventListener('api:awake', off); warmUp(); return () => { window.removeEventListener('api:waking', on); window.removeEventListener('api:awake', off); }; }, []);
   const admin = user!.role === 'ADMIN'; const coord = user!.role === 'COORDINATOR'; const items = admin ? ADMIN_NAV : coord ? COORD_NAV : EMP_NAV;
@@ -58,6 +60,7 @@ export default function AppLayout() {
             <form onSubmit={search} className="hidden max-w-2xl flex-1 md:block"><div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-400" size={19} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={coord ? 'Search contacts…' : 'Search contacts, telecallers, assignments…'} className="h-12 w-full rounded-2xl bg-white/95 pl-11 pr-4 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-white/25" /></div></form>
           ) : <span className="hidden text-sm font-bold md:block">Agent: {user!.name}</span>}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            {user!.role === 'EMPLOYEE' && <CallAlertChip ca={callAlerts} />}
             <Bell_ />
             <div className="relative" ref={ref}>
               <button onClick={() => setMenu(!menu)} className="flex items-center gap-2.5 rounded-2xl py-1 pl-1 pr-2 hover:bg-white/10"><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-600 shadow-md"><UserCircle size={30} strokeWidth={1.6} /></span><span className="hidden text-[17px] font-semibold sm:block">{admin ? 'Admin' : coord ? 'Coordinator' : 'My Profile'}</span><ChevronDown size={18} /></button>
@@ -76,6 +79,7 @@ export default function AppLayout() {
         {side && <div className="fixed inset-0 top-[72px] z-10 bg-[#1e0b3a]/40 lg:hidden" onClick={() => setSide(false)} />}
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{waking && <div role="status" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">Server is starting up — this can take up to a minute. Data will load automatically.</div>}<Outlet /></main>
       </div>
+      {user!.role === 'EMPLOYEE' && <CallAlertModal ca={callAlerts} />}
     </div>
   );
 }

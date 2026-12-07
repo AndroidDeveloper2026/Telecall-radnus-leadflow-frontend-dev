@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, CalendarClock, Clock, FileText, Hourglass, ListOrdered, Phone, PhoneCall, PhoneOff, Save, TrendingUp, User as UserIcon } from 'lucide-react';
+import { AlertTriangle, Building2, CalendarClock, Clock, FileText, Hourglass, ListOrdered, Lock, Phone, PhoneCall, PhoneOff, Plus, Save, TrendingUp, User as UserIcon } from 'lucide-react';
 import { get, patch, post } from '../../services/api';
 import { useFetch, useSocketEvent } from '../../hooks/hooks';
 import { Contact, EmployeeStats, Settings } from '../../types';
 import { Empty, ErrorState, Loading, Spinner, StatCard } from '../../components/ui';
 import { useToast } from '../../contexts/ToastContext';
+import AddLeadModal from '../../components/AddLeadModal';
+import { notifyCallsChanged } from '../../hooks/useCallAlerts';
 import { errMsg, fmtDuration, fmtTalk, PRIORITY, toLocalInput } from '../../utils/format';
 
 const CALL_STATUS: Record<string, string> = { NO_ANSWER: 'NO_ANSWER', BUSY: 'BUSY', NOT_REACHABLE: 'NOT_REACHABLE', WRONG_NUMBER: 'WRONG_NUMBER' };
@@ -13,7 +15,7 @@ type Phase = 'idle' | 'calling' | 'ended';
 export default function Queue() {
   const toast = useToast();
   const stats = useFetch(() => get<EmployeeStats>('/dashboard/employee'), []);
-  const queue = useFetch(() => get<{ items: Contact[] }>('/contacts/queue'), []);
+  const queue = useFetch(() => get<{ items: Contact[]; pending?: number }>('/contacts/queue'), []); const [addOpen, setAddOpen] = useState(false);
   const cfg = useFetch(() => get<Settings>('/settings'), []);
   useSocketEvent('assignment.updated', () => { queue.reload(true); stats.reload(true); }); useSocketEvent('contact.updated', () => queue.reload(true));
 
@@ -26,9 +28,11 @@ export default function Queue() {
   useEffect(() => { if (d?.outcome === 'FOLLOW_UP' && !follow) { const t = new Date(Date.now() + 86400000); t.setHours(10, 0, 0, 0); setFollow(toLocalInput(t)); } }, [d, follow]);
 
   const reset = () => { clearInterval(timer.current); setPhase('idle'); setSecs(0); setDisp(''); setNotes(''); setFollow(''); start.current = null; end.current = null; };
-  const pick = (id: string) => { if (phase === 'calling') return toast.err('End the current call first'); reset(); setPickId(id); };
-  const call = () => {
-    if (!cur) return; start.current = new Date(); end.current = null; setSecs(0); setPhase('calling');
+  const pick = (id: string) => { if (phase === 'calling') return toast.err('End the current call first'); if (items.find((c) => c._id === id)?.locked) return toast.err('Attend your pending follow-up calls first'); reset(); setPickId(id); };
+  const call = async () => {
+    if (!cur) return;
+    try { const g = await get<{ allowed: boolean; reason?: string }>(`/contacts/${cur._id}/can-call`); if (!g.allowed) { toast.err(g.reason || 'Attend your pending follow-up calls first'); queue.reload(true); notifyCallsChanged(); return; } } catch { /* cannot verify (offline): allow - the call is still logged */ }
+    start.current = new Date(); end.current = null; setSecs(0); setPhase('calling');
     timer.current = window.setInterval(() => setSecs(Math.round((Date.now() - start.current!.getTime()) / 1000)), 1000);
     patch('/auth/presence', { presence: 'ON_CALL' }).catch(() => {});
     window.location.href = `tel:${cur.phone}`; // hands off to the device dialer (softphone/desktop app, or phone link)
@@ -40,12 +44,17 @@ export default function Queue() {
     const st = start.current ?? new Date(); const en = end.current ?? new Date();
     try {
       await post('/call-logs', { contactId: cur._id, startTime: st.toISOString(), endTime: en.toISOString(), duration: phase === 'idle' ? 0 : secs, callStatus: CALL_STATUS[disp] || 'CONNECTED', disposition: disp, notes: notes.trim(), followUpAt: d?.outcome === 'FOLLOW_UP' && follow ? new Date(follow).toISOString() : undefined, clientId: crypto.randomUUID() });
-      toast.ok('Saved'); reset(); setPickId(null); await Promise.all([queue.reload(true), stats.reload(true)]);
+      toast.ok('Saved'); reset(); setPickId(null); notifyCallsChanged(); await Promise.all([queue.reload(true), stats.reload(true)]);
     } catch (e) { toast.err(errMsg(e)); } finally { setBusy(false); }
   };
   const s = stats.data;
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        {(queue.data?.pending ?? 0) > 0 ? <div role="status" className="flex min-w-[240px] flex-1 items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700"><AlertTriangle size={18} className="shrink-0" />{queue.data!.pending} pending follow-up call{queue.data!.pending === 1 ? '' : 's'} — attend {queue.data!.pending === 1 ? 'it' : 'these'} first. Fresh calls unlock afterwards.</div> : <span className="flex-1" />}
+        <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} />Add lead</button>
+      </div>
+      <AddLeadModal open={addOpen} onClose={() => setAddOpen(false)} onDone={() => { queue.reload(true); stats.reload(true); }} />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard tone="blue" icon={<Phone />} label="Calls Today" value={s?.callsToday ?? '–'} /><StatCard tone="green" icon={<Clock />} label="Talk Time" value={s ? fmtTalk(s.talkTimeToday) : '–'} />
         <StatCard tone="purple" icon={<TrendingUp />} label="Success Rate" value={s ? `${s.successRate}%` : '–'} /><StatCard tone="yellow" icon={<Hourglass />} label="Pending" value={s?.pending ?? '–'} />
@@ -57,6 +66,7 @@ export default function Queue() {
           <div className="space-y-4">
             {phase === 'calling' && <div className="flex items-center gap-3 rounded-xl bg-red-50 px-4 py-3 font-bold text-red-600" role="status"><i className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />CALL IN PROGRESS ({fmtDuration(secs)})</div>}
             <section className="card space-y-3 p-5">
+              {cur.callType === 'PENDING' && <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700"><AlertTriangle size={13} />Pending follow-up</span>}{cur.callType === 'FRESH' && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700"><PhoneCall size={13} />Fresh call</span>}
               <dl className="grid grid-cols-[110px_1fr] gap-y-2.5 rounded-xl border border-slate-100 p-4 text-sm">
                 <dt className="flex items-center gap-2 text-slate-500"><UserIcon size={15} />Customer :</dt><dd className="font-semibold">{cur.name}</dd>
                 <dt className="flex items-center gap-2 text-slate-500"><Building2 size={15} />Business :</dt><dd>{cur.company || '—'}</dd>
@@ -83,7 +93,7 @@ export default function Queue() {
           </div>
           <section className="card h-fit p-5"><h2 className="mb-3 flex items-center gap-2 font-bold"><ListOrdered size={16} className="text-brand-600" />Next in Queue</h2>
             {next.length ? <ul className="divide-y divide-slate-100">{next.map((c, i) => (
-              <li key={c._id}><button onClick={() => pick(c._id)} className="flex w-full items-center gap-3 py-3 text-left text-sm hover:bg-slate-50"><span className="w-4 text-slate-400">{i + 1}</span><span className="flex-1"><b className="block">{c.name}</b><span className="text-xs text-slate-500">{c.phone}</span></span><span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${PRIORITY[c.priority].cls}`}>{PRIORITY[c.priority].label}</span></button></li>))}</ul> : <p className="py-4 text-sm text-slate-400">This is your last contact in the queue.</p>}
+              <li key={c._id}><button onClick={() => pick(c._id)} aria-disabled={c.locked} title={c.locked ? 'Locked until pending follow-ups are attended' : undefined} className={`flex w-full items-center gap-3 py-3 text-left text-sm hover:bg-slate-50 ${c.locked ? 'cursor-not-allowed opacity-50' : ''}`}>{c.locked ? <Lock size={14} className="w-4 text-slate-400" /> : <span className="w-4 text-slate-400">{i + 1}</span>}<span className="flex-1"><b className="block">{c.name}</b><span className="text-xs text-slate-500">{c.phone}</span></span><span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${PRIORITY[c.priority].cls}`}>{PRIORITY[c.priority].label}</span></button></li>))}</ul> : <p className="py-4 text-sm text-slate-400">This is your last contact in the queue.</p>}
           </section>
         </div>)}
     </div>
