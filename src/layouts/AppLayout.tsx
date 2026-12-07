@@ -4,7 +4,7 @@ import { Bell, BarChart3, ChevronDown, FileText, History, LayoutDashboard, ListC
 import { useAuth } from '../contexts/AuthContext';
 import { get, patch, warmUp } from '../services/api';
 import { useSocketEvent } from '../hooks/hooks';
-import { Logo } from '../components/ui';
+import { DeptBadges, Logo } from '../components/ui';
 import { Notice } from '../types';
 import { fmtDate } from '../utils/format';
 import { useToast } from '../contexts/ToastContext';
@@ -61,7 +61,7 @@ export default function AppLayout() {
             <Bell_ />
             <div className="relative" ref={ref}>
               <button onClick={() => setMenu(!menu)} className="flex items-center gap-2.5 rounded-2xl py-1 pl-1 pr-2 hover:bg-white/10"><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-600 shadow-md"><UserCircle size={30} strokeWidth={1.6} /></span><span className="hidden text-[17px] font-semibold sm:block">{admin ? 'Admin' : coord ? 'Coordinator' : 'My Profile'}</span><ChevronDown size={18} /></button>
-              {menu && <div className="card absolute right-0 mt-3 w-56 overflow-hidden py-1 text-ink"><div className="border-b border-[#f3e9f7] px-4 py-3"><p className="truncate text-sm font-bold">{user!.name}</p><p className="truncate text-xs text-slate-500">{user!.email}</p></div><button onClick={() => { setMenu(false); nav('/settings'); }} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-brand-50"><Settings size={16} />Settings</button><button onClick={logout} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-accent-600 hover:bg-accent-50"><LogOut size={16} />Logout</button></div>}
+              {menu && <div className="card absolute right-0 mt-3 w-56 overflow-hidden py-1 text-ink"><div className="border-b border-[#f3e9f7] px-4 py-3"><p className="truncate text-sm font-bold">{user!.name}</p><p className="truncate text-xs text-slate-500">{user!.email}</p>{user!.role !== 'ADMIN' && !!user!.departments?.length && <div className="mt-1.5"><DeptBadges list={user!.departments} /></div>}</div><button onClick={() => { setMenu(false); nav('/settings'); }} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-brand-50"><Settings size={16} />Settings</button><button onClick={logout} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-accent-600 hover:bg-accent-50"><LogOut size={16} />Logout</button></div>}
             </div>
           </div>
         </div>

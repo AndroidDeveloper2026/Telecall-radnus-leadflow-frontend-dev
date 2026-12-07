@@ -4,22 +4,24 @@ import { useSearchParams } from 'react-router-dom';
 import { download, get } from '../../services/api';
 import { useDebounce, useFetch, useSocketEvent } from '../../hooks/hooks';
 import { CallLog, Page, Settings } from '../../types';
-import { DispBadge, Loading, Modal, PageHeader, Badge } from '../../components/ui';
+import { DeptFilter, DispBadge, Loading, Modal, PageHeader, Badge } from '../../components/ui';
 import { Col, DataTable } from '../../components/DataTable';
 import { useEmployees } from './Contacts';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { errMsg, fmtDate, fmtDuration, title } from '../../utils/format';
 
 export const CALL_STATUSES = ['CONNECTED', 'NO_ANSWER', 'BUSY', 'NOT_REACHABLE', 'WRONG_NUMBER'];
 export function useFilters() {
-  const [sp] = useSearchParams(); const [f, setF] = useState({ employeeId: sp.get('employeeId') || '', from: '', to: '', disposition: '', callStatus: '', search: '' });
+  const [sp] = useSearchParams(); const [f, setF] = useState({ department: '', employeeId: sp.get('employeeId') || '', from: '', to: '', disposition: '', callStatus: '', search: '' });
   return { f, set: (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v })) };
 }
 export function Filters({ f, set }: ReturnType<typeof useFilters>) {
-  const emps = useEmployees(); const st = useFetch(() => get<Settings>('/settings'), []);
+  const { user } = useAuth(); const emps = useEmployees(); const st = useFetch(() => get<Settings>('/settings'), []);
   return (
     <div className="flex flex-wrap gap-3 p-4">
       <div className="relative min-w-[200px] flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input className="input !pl-9" placeholder="Search contact, phone or notes" value={f.search} onChange={(e) => set('search', e.target.value)} /></div>
+      {user!.role === 'ADMIN' && <DeptFilter value={f.department} onChange={(v) => set('department', v)} />}
       <select className="input !w-auto" value={f.employeeId} onChange={(e) => set('employeeId', e.target.value)} aria-label="Telecaller"><option value="">All telecallers</option>{emps.data?.items.map((e) => <option key={e._id} value={e._id}>{e.name}</option>)}</select>
       <select className="input !w-auto" value={f.disposition} onChange={(e) => set('disposition', e.target.value)} aria-label="Disposition"><option value="">All dispositions</option>{st.data?.dispositions.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select>
       <select className="input !w-auto" value={f.callStatus} onChange={(e) => set('callStatus', e.target.value)} aria-label="Call status"><option value="">All call statuses</option>{CALL_STATUSES.map((s) => <option key={s} value={s}>{title(s)}</option>)}</select>

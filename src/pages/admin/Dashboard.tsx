@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { get } from '../../services/api';
 import { useFetch, useSocketEvent } from '../../hooks/hooks';
 import { AdminStats } from '../../types';
-import { ErrorState, Loading, PresenceBadge, StatCard } from '../../components/ui';
+import { DeptFilter, DeptSummary, ErrorState, Loading, PresenceBadge, StatCard } from '../../components/ui';
 import UploadBox from '../../components/UploadBox';
 import { fmtDuration, title } from '../../utils/format';
 
@@ -13,8 +13,8 @@ const COLORS = ['#16a34a', '#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#14b8a6'
 const rateColor = (r: number) => (r >= 65 ? 'bg-green-500' : r >= 50 ? 'bg-brand-500' : r > 0 ? 'bg-amber-400' : 'bg-slate-200');
 
 export default function Dashboard() {
-  const [range, setRange] = useState<'today' | 'all'>('today'); const nav = useNavigate();
-  const { data, loading, error, reload } = useFetch(() => get<AdminStats>('/dashboard/admin', { range }), [range]);
+  const [range, setRange] = useState<'today' | 'all'>('today'); const [dept, setDept] = useState(''); const nav = useNavigate();
+  const { data, loading, error, reload } = useFetch(() => get<AdminStats>('/dashboard/admin', { range, department: dept || undefined }), [range, dept]);
   useSocketEvent('dashboard.refresh', () => reload(true)); useSocketEvent('presence.updated', () => reload(true));
   if (loading && !data) return <Loading />; if (error || !data) return <ErrorState msg={error} retry={reload} />;
   const c = data.cards;
@@ -33,6 +33,7 @@ export default function Dashboard() {
         <StatCard tone="green" icon={<Clock />} label="Avg Call Duration" value={fmtDuration(c.avgDuration)} />
       </div>
 
+      {!data.department && <DeptSummary rows={data.byDepartment} />}
       <section className="card p-5">
         <div className="mb-3 flex items-center gap-3"><CloudUpload className="text-brand-600" size={30} /><div><h2 className="font-bold">UPLOAD &amp; DISTRIBUTE CONTACTS</h2><p className="text-sm text-slate-500">Upload Excel or CSV file and distribute equally among telecallers.</p></div></div>
         <UploadBox onDone={(_, m) => { reload(true); if (m === 'manual') nav('/assignments'); }} />
@@ -40,7 +41,7 @@ export default function Dashboard() {
 
       <section className="card">
         <div className="flex flex-wrap items-center justify-between gap-2 p-5 pb-3"><h2 className="flex items-center gap-2 font-bold"><BarChart3 className="text-brand-600" size={20} />Telecaller Performance</h2>
-          <select className="input !w-auto" value={range} onChange={(e) => setRange(e.target.value as 'today' | 'all')} aria-label="Range"><option value="today">Today ({new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })})</option><option value="all">All time</option></select></div>
+          <DeptFilter value={dept} onChange={setDept} /><select className="input !w-auto" value={range} onChange={(e) => setRange(e.target.value as 'today' | 'all')} aria-label="Range"><option value="today">Today ({new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })})</option><option value="all">All time</option></select></div>
         <div className="overflow-x-auto px-3 pb-3"><table className="w-full min-w-[720px]"><thead className="bg-slate-50"><tr><th>#</th><th>Name</th><th>Assigned</th><th>Called</th><th>Pending</th><th>Success Rate</th><th>Status</th><th className="text-center">Actions</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{data.performance.map((p, i) => (
             <tr key={p.employeeId}><td>{i + 1}</td><td className="font-medium">{p.name}</td><td>{p.assigned}</td><td>{p.called}</td><td>{p.pending}</td>

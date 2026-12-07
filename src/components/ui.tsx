@@ -1,7 +1,7 @@
 import { ReactNode, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Inbox, Loader2, X, AlertCircle, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, FileText, History, LayoutDashboard, ListChecks, LucideIcon, Phone, PhoneCall, Settings, Users, UserCog, Contact as ContactIcon } from 'lucide-react';
-import { Page, Presence } from '../types';
+import { DEPARTMENTS, DEPT_LABEL, Department, Page, Presence } from '../types';
 import { title } from '../utils/format';
 import { BRAND } from '../utils/brand';
 
@@ -53,6 +53,18 @@ const DOT: Record<string, string> = { green: 'bg-emerald-500', blue: 'bg-blue-50
 export const Badge = ({ tone = 'slate', dot, children }: { tone?: string; dot?: boolean; children: ReactNode }) => (
   <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1 text-[13px] font-semibold ${BADGE[tone] || BADGE.slate}`}>{dot && <i className={`h-1.5 w-1.5 rounded-full ${DOT[tone] || DOT.slate}`} />}{children}</span>
 );
+const DEPT_TONE: Record<Department, string> = { ADMISSION: 'teal', LOAN: 'amber' };
+export const DeptBadge = ({ d }: { d?: Department }) => (d ? <Badge tone={DEPT_TONE[d]}>{DEPT_LABEL[d]}</Badge> : <span className="text-slate-400">—</span>);
+export const DeptBadges = ({ list }: { list?: Department[] }) => <span className="flex flex-wrap gap-1">{list?.length ? list.map((d) => <DeptBadge key={d} d={d} />) : <span className="text-slate-400">—</span>}</span>;
+export const DeptFilter = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+  <select className="input !w-auto" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Department"><option value="">All departments</option>{DEPARTMENTS.map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}</select>
+);
+/** Admission vs Loan split of telecallers and contacts. */
+export const DeptSummary = ({ rows }: { rows?: { department: Department; telecallers: number; contacts: number }[] }) => (rows?.length ? (
+  <div className="grid gap-3 sm:grid-cols-2">{rows.map((r) => (
+    <div key={r.department} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-card"><DeptBadge d={r.department} /><p className="text-sm text-slate-600"><b className="text-ink">{r.telecallers}</b> telecaller{r.telecallers === 1 ? '' : 's'} · <b className="text-ink">{r.contacts.toLocaleString()}</b> contacts</p></div>
+  ))}</div>
+) : null);
 const PRES: Record<Presence, [string, string]> = { ON_CALL: ['green', 'On Call'], AVAILABLE: ['blue', 'Available'], BREAK: ['amber', 'Break'], OFFLINE: ['red', 'Offline'] };
 export const PresenceBadge = ({ p }: { p: Presence }) => <Badge tone={PRES[p][0]} dot>{PRES[p][1]}</Badge>;
 const DISP_TONE: Record<string, string> = { INTERESTED: 'green', COMPLETED: 'green', NOT_INTERESTED: 'red', WRONG_NUMBER: 'red', FOLLOW_UP_REQUIRED: 'amber', CALL_BACK_LATER: 'amber', NO_ANSWER: 'slate', BUSY: 'slate', NOT_REACHABLE: 'slate' };

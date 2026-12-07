@@ -4,21 +4,25 @@ import { api } from '../services/api';
 import { useToast } from '../contexts/ToastContext';
 import { errMsg } from '../utils/format';
 import { Spinner } from './ui';
+import { DEPARTMENTS, DEPT_LABEL } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 
-export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; distribution: { total: number; distribution: { assigned: number }[] } | null; assignedByName?: { total: number; people: { employeeId: string; name: string; assigned: number }[] } }
+export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; byDepartment?: Record<string, number>; distribution: { total: number; distribution: { assigned: number }[] } | null; assignedByName?: { total: number; people: { employeeId: string; name: string; assigned: number }[] } }
 
 /** Drag & drop + distribution options, matching the dashboard reference. */
 export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResult, mode: 'equal' | 'manual') => void; compact?: boolean }) {
   const [file, setFile] = useState<File | null>(null); const [mode, setMode] = useState<'equal' | 'manual'>('equal'); const [busy, setBusy] = useState(false); const [over, setOver] = useState(false);
+  const { user } = useAuth(); const mine = user?.role === 'COORDINATOR' && user.departments?.length === 1 ? user.departments[0] : ''; // a coordinator only uploads for their own department
+  const [dept, setDept] = useState<string>(mine); // '' = not chosen yet, 'FILE' = read each row's Department column
   const [result, setResult] = useState<UploadResult | null>(null); const input = useRef<HTMLInputElement>(null); const toast = useToast();
   const pick = (f?: File) => { if (!f) return; if (!/\.(csv|xlsx|xls)$/i.test(f.name)) return toast.err('Only .csv, .xls and .xlsx files are supported'); if (f.size > 10 * 1024 * 1024) return toast.err('File must be under 10 MB'); setFile(f); setResult(null); };
   const submit = async () => {
     if (!file) return toast.err('Choose a file first');
     setBusy(true);
     try {
-      const fd = new FormData(); fd.append('file', file); fd.append('distribute', String(mode === 'equal'));
+      const fd = new FormData(); fd.append('file', file); fd.append('distribute', String(mode === 'equal')); if (dept && dept !== 'FILE') fd.append('department', dept);
       const r = (await api.post<UploadResult>('/uploads/contacts', fd)).data; setResult(r); setFile(null);
-      toast.ok(`${r.inserted} contacts imported${r.assignedByName?.total ? `, ${r.assignedByName.total} assigned by name` : ''}${r.distribution ? ' and distributed' : ''}`); onDone(r, mode);
+      toast.ok(`${r.inserted} contacts imported${r.byDepartment ? ` (${DEPARTMENTS.map((d) => `${DEPT_LABEL[d]} ${r.byDepartment![d] || 0}`).join(', ')})` : ''}${r.assignedByName?.total ? `, ${r.assignedByName.total} assigned by name` : ''}${r.distribution ? ' and distributed' : ''}`); onDone(r, mode);
     } catch (e) { toast.err(errMsg(e)); } finally { setBusy(false); }
   };
   return (
@@ -30,14 +34,15 @@ export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResul
         {!file && <p className="text-xs text-slate-400">or</p>}
         <input ref={input} type="file" accept=".csv,.xlsx,.xls" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         <button className="btn-primary" onClick={() => input.current?.click()}><FolderOpen size={16} />Browse Files</button>
-        <p className="text-[11px] text-slate-400">Columns: S.no, Date, Customer Name, Phone Number, Business, Loan amount, District, Assigned person. Rows with an Assigned person go to that telecaller automatically.</p>
+        <p className="text-[11px] text-slate-400">Columns: S.no, Date, Customer Name, Phone Number, Business, Loan amount, District, Assigned person, Department (optional). Contacts only go to telecallers of the same department. Rows with an Assigned person go to that telecaller automatically.</p>
       </div>
       <div className="rounded-xl bg-slate-50 p-4">
+        <label className="mb-3 block"><span className="mb-1 block text-sm font-bold">Department</span><select className="input" value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department for this upload"><option value="" disabled>Select department…</option>{DEPARTMENTS.filter((d) => !mine || d === mine).map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}{!mine && <option value="FILE">Use “Department” column in file</option>}</select></label>
         <p className="mb-3 text-sm font-bold">Distribution Options</p>
         {([['equal', 'Distribute Equally'], ['manual', 'Manual Assignment']] as const).map(([v, l]) => (
           <label key={v} className="mb-2 flex cursor-pointer items-center gap-2 text-sm"><input type="radio" className="h-4 w-4 accent-blue-600" checked={mode === v} onChange={() => setMode(v)} />{l}</label>
         ))}
-        <button className="btn-green mt-3 w-full" disabled={busy || !file} onClick={submit}>{busy ? <Spinner className="!text-white" /> : <Zap size={16} />}{mode === 'equal' ? 'Distribute Contacts' : 'Import Contacts'}</button>
+        <button className="btn-green mt-3 w-full" disabled={busy || !file || !dept} onClick={submit}>{busy ? <Spinner className="!text-white" /> : <Zap size={16} />}{mode === 'equal' ? 'Distribute Contacts' : 'Import Contacts'}</button>
         {result && (
           <div className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-600" role="status">
             <p><b className="text-green-600">{result.inserted}</b> imported · <b className="text-amber-600">{result.duplicates}</b> duplicates · <b className="text-red-600">{result.invalid}</b> invalid</p>

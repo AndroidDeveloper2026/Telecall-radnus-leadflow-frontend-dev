@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { connectSocket, disconnectSocket, get, post, tokens } from '../services/api';
-import { User } from '../types';
+import { Role, User } from '../types';
 
-interface Ctx { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<User>; logout: () => Promise<void>; setUser: (u: User) => void }
+interface Ctx { user: User | null; loading: boolean; login: (email: string, password: string, role?: Role) => Promise<User>; logout: () => Promise<void>; setUser: (u: User) => void }
 const AuthCtx = createContext<Ctx>(null!);
 export const useAuth = () => useContext(AuthCtx);
 
@@ -15,8 +15,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tokens.access) get<User>('/auth/me').then((u) => { setUser(u); connectSocket(); }).catch((e) => { if ([401, 403].includes(e?.response?.status)) reset(); }).finally(() => setLoading(false));
     return () => window.removeEventListener('auth:logout', reset);
   }, [reset]);
-  const login = async (email: string, password: string) => {
-    const r = await post<{ accessToken: string; refreshToken: string; user: User }>('/auth/login', { email, password });
+  const login = async (email: string, password: string, role?: Role) => {
+    const r = await post<{ accessToken: string; refreshToken: string; user: User }>('/auth/login', { email, password, role });
     tokens.set(r.accessToken, r.refreshToken); setUser(r.user); connectSocket(); return r.user;
   };
   const logout = async () => { try { await post('/auth/logout', { refreshToken: tokens.refresh }); } catch { /* ignore */ } reset(); };

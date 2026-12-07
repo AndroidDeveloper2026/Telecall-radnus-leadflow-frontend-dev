@@ -3,7 +3,7 @@ import { Clock, Hourglass, Phone, PhoneCall, TrendingUp } from 'lucide-react';
 import { get } from '../../services/api';
 import { useFetch, useSocketEvent } from '../../hooks/hooks';
 import { User } from '../../types';
-import { ErrorState, Loading, Modal, PageHeader, PresenceBadge, StatCard } from '../../components/ui';
+import { DeptBadge, ErrorState, Loading, Modal, PageHeader, PresenceBadge, StatCard } from '../../components/ui';
 import { fmtDuration, fmtTalk, title } from '../../utils/format';
 
 export default function MyTeam() {
@@ -20,7 +20,7 @@ export default function MyTeam() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.items.map((m) => { const s = m.performance!; return (
           <button key={m._id} onClick={() => setSp({ id: m._id })} className="card p-4 text-left transition hover:shadow-md">
-            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate font-bold">{m.name}</p><p className="truncate text-xs text-slate-500">{m.phone || m.email}</p></div><PresenceBadge p={m.presence} /></div>
+            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate font-bold">{m.name}</p><p className="truncate text-xs text-slate-500">{m.phone || m.email}</p><div className="mt-1"><DeptBadge d={m.departments?.[0]} /></div></div><PresenceBadge p={m.presence} /></div>
             <div className="mt-3 grid grid-cols-4 gap-2 text-center"><div><p className="text-lg font-bold">{s.callsToday}</p><p className="text-[11px] text-slate-500">Calls today</p></div><div><p className="text-lg font-bold">{fmtTalk(s.talkTimeToday)}</p><p className="text-[11px] text-slate-500">Talk time</p></div><div><p className="text-lg font-bold">{s.pending}</p><p className="text-[11px] text-slate-500">Pending</p></div><div><p className="text-lg font-bold">{s.successRate}%</p><p className="text-[11px] text-slate-500">Success</p></div></div>
           </button>); })}
       </div>
