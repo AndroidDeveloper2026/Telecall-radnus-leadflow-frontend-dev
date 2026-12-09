@@ -7,7 +7,7 @@ import { Spinner } from './ui';
 import { DEPARTMENTS, DEPT_LABEL } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 
-export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; byDepartment?: Record<string, number>; distribution: { total: number; distribution: { assigned: number }[] } | null; assignedByName?: { total: number; people: { employeeId: string; name: string; assigned: number }[] } }
+export interface UploadResult { totalRows: number; inserted: number; duplicates: number; invalid: number; errors: { row: number; reason: string }[]; byDepartment?: Record<string, number>; newCustomers?: number; existingCustomers?: number; duplicatesInFile?: number; existing?: { updated: number; completed: number; unassigned: number; pending: number; fresh: number; other: number; assignmentsKept: number; outsideYourTeam: number; departmentConflicts: number; pendingBy: { followUp: number; retry: number; carriedOver: number } }; distribution: { total: number; distribution: { assigned: number }[] } | null; assignedByName?: { total: number; people: { employeeId: string; name: string; assigned: number }[] } }
 
 /** Drag & drop + distribution options, matching the dashboard reference. */
 export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResult, mode: 'equal' | 'manual') => void; compact?: boolean }) {
@@ -46,6 +46,7 @@ export default function UploadBox({ onDone, compact }: { onDone: (r: UploadResul
         {result && (
           <div className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-600" role="status">
             <p><b className="text-green-600">{result.inserted}</b> imported · <b className="text-amber-600">{result.duplicates}</b> duplicates · <b className="text-red-600">{result.invalid}</b> invalid</p>
+            {result.existing && <div className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600"><p><b>{result.newCustomers}</b> new customers (fresh today) · <b>{result.existingCustomers}</b> already in the system{result.duplicatesInFile ? ` · ${result.duplicatesInFile} repeated in the file` : ''}</p><p>Existing: <b>{result.existing.pending}</b> pending ({result.existing.pendingBy.carriedOver} carried over, {result.existing.pendingBy.retry} retry, {result.existing.pendingBy.followUp} follow-up due) · {result.existing.completed} completed · {result.existing.other} later follow-up/other{result.existing.unassigned ? ` · ${result.existing.unassigned} unassigned` : ''}</p><p>Their assignments and call history were kept{result.existing.assignmentsKept ? ` (${result.existing.assignmentsKept} different telecaller name${result.existing.assignmentsKept === 1 ? '' : 's'} in the file ignored)` : ''}{result.existing.outsideYourTeam ? ` · ${result.existing.outsideYourTeam} belong to another team (untouched)` : ''}{result.existing.departmentConflicts ? ` · ${result.existing.departmentConflicts} in the other department (untouched)` : ''}.</p></div>}
             {result.assignedByName?.people.map((p) => <p key={p.employeeId}>{p.name}: <b>{p.assigned}</b> assigned</p>)}
             {result.errors.slice(0, 4).map((e) => <p key={e.row} className="text-red-500">Row {e.row}: {e.reason}</p>)}
           </div>

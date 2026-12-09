@@ -19,7 +19,7 @@ export default function MyContacts({ followUps }: { followUps?: boolean }) {
   const [open, setOpen] = useState<Contact | null>(null); const [when, setWhen] = useState(''); const [addOpen, setAddOpen] = useState(false);
   // pending follow-ups must be attended before any other call: ask the server before handing off to the dialer
   const dial = async (c: Contact) => {
-    try { const g = await get<{ allowed: boolean; reason?: string }>(`/contacts/${c._id}/can-call`); if (!g.allowed) { toast.err(g.reason || 'Attend your pending follow-up calls first'); notifyCallsChanged(); return; } } catch { /* cannot verify (offline): allow */ }
+    try { const g = await get<{ allowed: boolean; reason?: string }>(`/contacts/${c._id}/can-call`); if (!g.allowed) { toast.err(g.reason || 'Attend your pending calls first'); notifyCallsChanged(); return; } } catch { /* cannot verify (offline): allow */ }
     window.location.href = `tel:${c.phone}`;
   };
   const hist = useFetch(() => (open ? get<Page<CallLog>>('/call-logs', { contactId: open._id, limit: 20 }) : Promise.resolve(null)), [open?._id]);
