@@ -1,6 +1,6 @@
 import { ReactNode, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Inbox, Loader2, X, AlertCircle, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, FileText, History, LayoutDashboard, ListChecks, LucideIcon, Phone, PhoneCall, Settings, Users, UserCog, Contact as ContactIcon } from 'lucide-react';
+import { Activity, ChevronLeft, ChevronRight, Inbox, Loader2, X, AlertCircle, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, FileText, History, LayoutDashboard, ListChecks, LucideIcon, Phone, PhoneCall, Settings, Users, UserCog, Contact as ContactIcon } from 'lucide-react';
 import { DEPARTMENTS, DEPT_LABEL, Department, Page, Presence } from '../types';
 import { title } from '../utils/format';
 import { BRAND } from '../utils/brand';
@@ -16,7 +16,7 @@ export const Empty = ({ text = 'Nothing here yet', hint }: { text?: string; hint
 
 /** Icon shown beside each page title, matched to the sidebar item for that route. */
 const PATH_ICON: Record<string, LucideIcon> = {
-  '/': LayoutDashboard, '/telecallers': Users, '/coordinators': UserCog, '/contacts': FileText, '/assignments': ListChecks, '/call-logs': Phone, '/reports': BarChart3, '/settings': Settings,
+  '/': LayoutDashboard, '/telecallers': Users, '/coordinators': UserCog, '/contacts': FileText, '/assignments': ListChecks, '/call-logs': Phone, '/workpulse': Activity, '/reports': BarChart3, '/settings': Settings,
   '/my-team': Users, '/my-contacts': ContactIcon, '/follow-ups': CalendarClock, '/history': History, '/stats': BarChart3,
 };
 export const PageHeader = ({ title: t, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) => {
@@ -66,18 +66,18 @@ export const DeptSummary = ({ rows }: { rows?: { department: Department; telecal
   ))}</div>
 ) : null);
 const PRES: Record<Presence, [string, string]> = { ON_CALL: ['green', 'On Call'], AVAILABLE: ['blue', 'Available'], BREAK: ['amber', 'Break'], OFFLINE: ['red', 'Offline'] };
-export const PresenceBadge = ({ p }: { p: Presence }) => <Badge tone={PRES[p][0]} dot>{PRES[p][1]}</Badge>;
+export const PresenceBadge = ({ p }: { p: Presence }) => { const [tone, label] = PRES[p] || ['slate', 'Offline']; return <Badge tone={tone} dot>{label}</Badge>; };
 const DISP_TONE: Record<string, string> = { INTERESTED: 'green', COMPLETED: 'green', NOT_INTERESTED: 'red', WRONG_NUMBER: 'red', FOLLOW_UP_REQUIRED: 'amber', CALL_BACK_LATER: 'amber', NO_ANSWER: 'slate', BUSY: 'slate', NOT_REACHABLE: 'slate' };
 export const DispBadge = ({ d }: { d?: string }) => (d ? <Badge tone={DISP_TONE[d] || 'blue'}>{title(d)}</Badge> : <span className="text-slate-400">—</span>);
 const CS: Record<string, string> = { NEW: 'green', ASSIGNED: 'blue', IN_PROGRESS: 'purple', FOLLOW_UP: 'amber', COMPLETED: 'teal', ACTIVE: 'green', INACTIVE: 'red' };
 export const StatusBadge = ({ s }: { s: string }) => <Badge tone={CS[s] || 'slate'}>{title(s)}</Badge>;
 
-export const Modal = ({ open, onClose, title: t, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) => {
+export const Modal = ({ open, onClose, title: t, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean | 'xl' }) => {
   useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [open, onClose]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[#1e0b3a]/50 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={t} className={`card max-h-[90vh] w-full overflow-y-auto p-7 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
+      <div role="dialog" aria-modal="true" aria-label={t} className={`card max-h-[90vh] w-full overflow-y-auto p-7 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-lg'}`}>
         <div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-extrabold text-ink">{t}</h2><button onClick={onClose} aria-label="Close" className="rounded-xl p-1.5 text-slate-500 hover:bg-brand-50 hover:text-brand-700"><X size={18} /></button></div>
         {children}
       </div>

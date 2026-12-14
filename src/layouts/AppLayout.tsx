@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, BarChart3, ChevronDown, FileText, History, LayoutDashboard, ListChecks, LogOut, Menu, Phone, Search, Settings, Users, Contact as ContactIcon, CalendarClock, PhoneCall, UserCircle, UserCog } from 'lucide-react';
+import { Activity, Bell, BarChart3, ChevronDown, FileText, History, LayoutDashboard, ListChecks, LogOut, Menu, Phone, Search, Settings, Users, Contact as ContactIcon, CalendarClock, PhoneCall, UserCircle, UserCog } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { get, patch, warmUp } from '../services/api';
 import { useSocketEvent } from '../hooks/hooks';
@@ -13,10 +13,10 @@ import { useToast } from '../contexts/ToastContext';
 
 const ADMIN_NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }, { to: '/telecallers', label: 'Telecallers', icon: Users }, { to: '/coordinators', label: 'Coordinators', icon: UserCog }, { to: '/contacts', label: 'Contacts', icon: FileText },
-  { to: '/assignments', label: 'Assignments', icon: ListChecks }, { to: '/call-logs', label: 'Call Logs', icon: Phone }, { to: '/reports', label: 'Reports', icon: BarChart3 }, { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/assignments', label: 'Assignments', icon: ListChecks }, { to: '/call-logs', label: 'Call Logs', icon: Phone }, { to: '/workpulse', label: 'WorkPulse', icon: Activity }, { to: '/reports', label: 'Reports', icon: BarChart3 }, { to: '/settings', label: 'Settings', icon: Settings },
 ];
 const COORD_NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }, { to: '/my-team', label: 'My Team', icon: Users }, { to: '/contacts', label: 'Contacts', icon: FileText }, { to: '/assignments', label: 'Assignments', icon: ListChecks }, { to: '/call-logs', label: 'Team Call Logs', icon: Phone }, { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }, { to: '/my-team', label: 'My Team', icon: Users }, { to: '/contacts', label: 'Contacts', icon: FileText }, { to: '/assignments', label: 'Assignments', icon: ListChecks }, { to: '/call-logs', label: 'Team Call Logs', icon: Phone }, { to: '/workpulse', label: 'WorkPulse', icon: Activity }, { to: '/settings', label: 'Settings', icon: Settings },
 ];
 const EMP_NAV = [
   { to: '/', label: 'My Queue', icon: PhoneCall, end: true }, { to: '/my-contacts', label: 'My Contacts', icon: ContactIcon }, { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock },
