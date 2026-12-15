@@ -10,10 +10,11 @@ import { useEmployees } from './Contacts';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { errMsg, fmtDate, fmtDuration, title } from '../../utils/format';
+import { activeDept } from '../../contexts/AuthContext';
 
 export const CALL_STATUSES = ['CONNECTED', 'NO_ANSWER', 'BUSY', 'NOT_REACHABLE', 'WRONG_NUMBER'];
 export function useFilters() {
-  const [sp] = useSearchParams(); const [f, setF] = useState({ department: '', employeeId: sp.get('employeeId') || '', from: '', to: '', disposition: '', callStatus: '', search: '' });
+  const [sp] = useSearchParams(); const [f, setF] = useState({ department: activeDept(), employeeId: sp.get('employeeId') || '', from: '', to: '', disposition: '', callStatus: '', search: '' });
   return { f, set: (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v })) };
 }
 export function Filters({ f, set }: ReturnType<typeof useFilters>) {

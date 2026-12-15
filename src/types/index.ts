@@ -1,6 +1,7 @@
 export type Role = 'ADMIN' | 'COORDINATOR' | 'EMPLOYEE';
 export const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Admin', COORDINATOR: 'Operations Coordinator', EMPLOYEE: 'Telecaller' };
-export type Department = 'ADMISSION' | 'LOAN';
+export type Department = string;
+/** LIVE lists, refreshed in place by services/departments.ts: DEPARTMENTS = active department keys (pickers), DEPT_LABEL = names of all departments. */
 export const DEPARTMENTS: Department[] = ['ADMISSION', 'LOAN'];
 export const DEPT_LABEL: Record<Department, string> = { ADMISSION: 'Admission', LOAN: 'Loan' };
 export type Presence = 'AVAILABLE' | 'ON_CALL' | 'BREAK' | 'OFFLINE';

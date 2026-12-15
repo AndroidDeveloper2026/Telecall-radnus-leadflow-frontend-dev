@@ -10,6 +10,7 @@ import { Col, DataTable } from '../../components/DataTable';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg, fmtTalk, fmtDuration } from '../../utils/format';
 import { PhoneCall, Clock, TrendingUp, Hourglass } from 'lucide-react';
+import { activeDept } from '../../contexts/AuthContext';
 
 const leadId = (u?: Partial<User> | null) => (u?.teamLead && typeof u.teamLead === 'object' ? u.teamLead._id : (u?.teamLead as string) || '');
 const deptOf = (u?: (Partial<User> & { department?: Department }) | null): Department | '' => u?.department || u?.departments?.[0] || '';
@@ -17,7 +18,7 @@ const leadName = (u: User) => (u.teamLead && typeof u.teamLead === 'object' ? u.
 
 export default function Telecallers() {
   const [sp, setSp] = useSearchParams(); const toast = useToast();
-  const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, status, dept]);
   const { data, loading, error, reload } = useFetch(() => get<Page<User>>('/employees', { search: q, status: status || undefined, department: dept || undefined, page: pg, limit: 15 }), [q, status, dept, pg]);
   useSocketEvent('presence.updated', () => reload(true));

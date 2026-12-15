@@ -10,12 +10,13 @@ import { Col, DataTable } from '../../components/DataTable';
 import UploadBox from '../../components/UploadBox';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg, PRIORITY } from '../../utils/format';
+import { activeDept } from '../../contexts/AuthContext';
 
 export const useEmployees = () => { const { user } = useAuth(); return useFetch(() => (user?.role === 'COORDINATOR' ? get<{ items: User[] }>('/team/members') : get<Page<User>>('/employees', { limit: 100, status: 'ACTIVE', sort: 'name', order: 'asc' })), []); };
 
 export default function Contacts() {
   const [sp] = useSearchParams(); const toast = useToast(); const { user } = useAuth(); const isAdmin = user!.role === 'ADMIN';
-  const [search, setSearch] = useState(sp.get('search') || ''); const [status, setStatus] = useState(''); const [assigned, setAssigned] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const [search, setSearch] = useState(sp.get('search') || ''); const [status, setStatus] = useState(''); const [assigned, setAssigned] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, status, assigned, dept]);
   const emps = useEmployees(); const coord = user!.role === 'COORDINATOR';
   const stats = useFetch(() => get<AdminStats>(coord ? '/dashboard/team' : '/dashboard/admin', { department: dept || undefined }), [coord, dept]);

@@ -7,9 +7,10 @@ import { Badge, Confirm, DeptBadge, DeptFilter, Field, Modal, PageHeader, Presen
 import { Col, DataTable } from '../../components/DataTable';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg } from '../../utils/format';
+import { activeDept } from '../../contexts/AuthContext';
 
 export default function Coordinators() {
-  const toast = useToast(); const [search, setSearch] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const toast = useToast(); const [search, setSearch] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, dept]);
   const { data, loading, error, reload } = useFetch(() => get<Page<User>>('/coordinators', { search: q, department: dept || undefined, page: pg, limit: 15 }), [q, dept, pg]);
   const emps = useFetch(() => get<Page<User>>('/employees', { limit: 100, status: 'ACTIVE', sort: 'name', order: 'asc' }), []);

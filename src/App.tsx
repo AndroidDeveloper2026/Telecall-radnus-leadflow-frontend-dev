@@ -14,6 +14,7 @@ const Assignments = lazy(() => import('./pages/admin/Assignments'));
 const CallLogs = lazy(() => import('./pages/admin/CallLogs'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const Coordinators = lazy(() => import('./pages/admin/Coordinators'));
+const Departments = lazy(() => import('./pages/admin/Departments'));
 const WorkPulse = lazy(() => import('./pages/workpulse'));
 const TeamDashboard = lazy(() => import('./pages/coordinator/TeamDashboard'));
 const MyTeam = lazy(() => import('./pages/coordinator/MyTeam'));
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="my-team" element={<Guard role="COORDINATOR"><MyTeam /></Guard>} />
           <Route path="call-logs" element={<Guard role={['ADMIN', 'COORDINATOR']}><CallLogs /></Guard>} />
           <Route path="reports" element={<Guard role="ADMIN"><Reports /></Guard>} />
+          <Route path="departments" element={<Guard role={['ADMIN', 'COORDINATOR']}><Departments /></Guard>} />
           <Route path="workpulse" element={<Guard role={['ADMIN', 'COORDINATOR']}><WorkPulse /></Guard>} />
           <Route path="my-contacts" element={<Guard role="EMPLOYEE"><MyContacts /></Guard>} />
           <Route path="follow-ups" element={<Guard role="EMPLOYEE"><MyContacts followUps /></Guard>} />
