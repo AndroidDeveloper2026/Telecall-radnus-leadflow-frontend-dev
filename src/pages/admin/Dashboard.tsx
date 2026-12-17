@@ -8,13 +8,12 @@ import { AdminStats } from '../../types';
 import { DeptFilter, DeptSummary, ErrorState, Loading, PresenceBadge, StatCard } from '../../components/ui';
 import UploadBox from '../../components/UploadBox';
 import { fmtDuration, title } from '../../utils/format';
-import { activeDept } from '../../contexts/AuthContext';
 
 const COLORS = ['#16a34a', '#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#14b8a6', '#64748b', '#ec4899', '#0ea5e9'];
 const rateColor = (r: number) => (r >= 65 ? 'bg-green-500' : r >= 50 ? 'bg-brand-500' : r > 0 ? 'bg-amber-400' : 'bg-slate-200');
 
 export default function Dashboard() {
-  const [range, setRange] = useState<'today' | 'all'>('today'); const [dept, setDept] = useState(activeDept()); const nav = useNavigate();
+  const [range, setRange] = useState<'today' | 'all'>('today'); const [dept, setDept] = useState(''); const nav = useNavigate();
   const { data, loading, error, reload } = useFetch(() => get<AdminStats>('/dashboard/admin', { range, department: dept || undefined }), [range, dept]);
   useSocketEvent('dashboard.refresh', () => reload(true)); useSocketEvent('presence.updated', () => reload(true));
   if (loading && !data) return <Loading />; if (error || !data) return <ErrorState msg={error} retry={reload} />;

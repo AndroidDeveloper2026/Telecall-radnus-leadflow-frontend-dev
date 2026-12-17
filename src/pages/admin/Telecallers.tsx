@@ -10,7 +10,6 @@ import { Col, DataTable } from '../../components/DataTable';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg, fmtTalk, fmtDuration } from '../../utils/format';
 import { PhoneCall, Clock, TrendingUp, Hourglass } from 'lucide-react';
-import { activeDept } from '../../contexts/AuthContext';
 
 const leadId = (u?: Partial<User> | null) => (u?.teamLead && typeof u.teamLead === 'object' ? u.teamLead._id : (u?.teamLead as string) || '');
 const deptOf = (u?: (Partial<User> & { department?: Department }) | null): Department | '' => u?.department || u?.departments?.[0] || '';
@@ -18,7 +17,7 @@ const leadName = (u: User) => (u.teamLead && typeof u.teamLead === 'object' ? u.
 
 export default function Telecallers() {
   const [sp, setSp] = useSearchParams(); const toast = useToast();
-  const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, status, dept]);
   const { data, loading, error, reload } = useFetch(() => get<Page<User>>('/employees', { search: q, status: status || undefined, department: dept || undefined, page: pg, limit: 15 }), [q, status, dept, pg]);
   useSocketEvent('presence.updated', () => reload(true));
@@ -29,7 +28,7 @@ export default function Telecallers() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return; setBusy(true);
     try {
-      if (!deptOf(form)) { toast.err('Choose a department (Admission or Loan)'); setBusy(false); return; }
+      if (!deptOf(form)) { toast.err('Choose a department'); setBusy(false); return; }
       if (form._id) await patch(`/employees/${form._id}`, { name: form.name, email: form.email, phone: form.phone || undefined, department: deptOf(form), teamLead: leadId(form) || null }); else await post('/employees', { name: form.name, email: form.email, phone: form.phone || undefined, password: form.password, department: deptOf(form), teamLead: leadId(form) || null });
       toast.ok(form._id ? 'Telecaller updated' : 'Telecaller created'); setForm(null); reload(true);
     } catch (x) { toast.err(errMsg(x)); } finally { setBusy(false); }

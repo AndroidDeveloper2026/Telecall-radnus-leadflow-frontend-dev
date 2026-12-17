@@ -53,11 +53,8 @@ const DOT: Record<string, string> = { green: 'bg-emerald-500', blue: 'bg-blue-50
 export const Badge = ({ tone = 'slate', dot, children }: { tone?: string; dot?: boolean; children: ReactNode }) => (
   <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1 text-[13px] font-semibold ${BADGE[tone] || BADGE.slate}`}>{dot && <i className={`h-1.5 w-1.5 rounded-full ${DOT[tone] || DOT.slate}`} />}{children}</span>
 );
-const DEPT_TONE: Record<string, string> = { ADMISSION: 'teal', LOAN: 'amber' };
-const EXTRA_TONES = ['purple', 'blue', 'pink', 'green', 'red'];
-/** Admission = teal, Loan = amber; departments added later get a stable colour from their code. */
-const deptTone = (d: string) => DEPT_TONE[d] || EXTRA_TONES[[...d].reduce((a, c) => a + c.charCodeAt(0), 0) % EXTRA_TONES.length];
-export const DeptBadge = ({ d }: { d?: Department }) => (d ? <Badge tone={deptTone(d)}>{DEPT_LABEL[d] || d}</Badge> : <span className="text-slate-400">—</span>);
+const DEPT_TONE: Record<Department, string> = { ADMISSION: 'teal', LOAN: 'amber' };
+export const DeptBadge = ({ d }: { d?: Department }) => (d ? <Badge tone={DEPT_TONE[d] || 'teal'}>{DEPT_LABEL[d]}</Badge> : <span className="text-slate-400">—</span>);
 export const DeptBadges = ({ list }: { list?: Department[] }) => <span className="flex flex-wrap gap-1">{list?.length ? list.map((d) => <DeptBadge key={d} d={d} />) : <span className="text-slate-400">—</span>}</span>;
 export const DeptFilter = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
   <select className="input !w-auto" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Department"><option value="">All departments</option>{DEPARTMENTS.map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}</select>

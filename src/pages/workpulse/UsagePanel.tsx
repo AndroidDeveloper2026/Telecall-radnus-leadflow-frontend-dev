@@ -55,3 +55,41 @@ export function UsageModal({ open, onClose, kind, rows, who }: { open: boolean; 
     </Modal>
   );
 }
+
+/* ---------------- inline tabbed usage panel: Top Apps | Top Websites | Mobile Usage | Calls ---------------- */
+import { Phone, Smartphone as Phone2 } from 'lucide-react';
+import { WpCall } from '../../types';
+import { fmtClock } from '../../utils/format';
+
+type UTab = 'apps' | 'sites' | 'mobile' | 'calls';
+export function UsageTabs({ apps, sites, mobile, calls }: { apps: WpUsageRow[]; sites: WpUsageRow[]; mobile: { screens: { name: string; ms: number }[]; sessions: { ms: number }[]; activeMs: number }; calls: WpCall[] }) {
+  const [tab, setTab] = useState<UTab>('apps'), [q, setQ] = useState(''), [cat, setCat] = useState<WpClass | ''>('');
+  const rows = tab === 'apps' ? apps : sites, tot = useMemo(() => { const t = { all: 0, productive: 0, neutral: 0, unproductive: 0 }; rows.forEach((r) => { t.all += r.ms; t[r.category] += r.ms; }); return t; }, [rows]);
+  const shown = rows.filter((r) => (!cat || r.category === cat) && (!q || r.name.toLowerCase().includes(q.toLowerCase())));
+  const TABS: [UTab, string, number][] = [['apps', 'Top Apps', apps.length], ['sites', 'Top Websites', sites.length], ['mobile', 'Mobile Usage', mobile.screens.length], ['calls', 'Calls', calls.length]];
+  const callMs = calls.reduce((n, c) => n + c.durationSec * 1000, 0);
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist">{TABS.map(([k, l, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === k ? 'bg-[#d41528] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{l} <span className="opacity-70">{n}</span></button>)}</div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={15} /><input className="input pl-10" placeholder={tab === 'calls' ? 'Search calls…' : 'Search…'} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search usage" /></div>
+        {(tab === 'apps' || tab === 'sites') && <div className="flex flex-wrap gap-1.5">{(['', ...CLASSES] as const).map((c) => <button key={c || 'all'} onClick={() => setCat(c)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? 'bg-ink text-white' : 'bg-slate-100 text-slate-600'}`}>{c ? CLASS_LABEL[c] : 'All'}</button>)}</div>}
+      </div>
+      {(tab === 'apps' || tab === 'sites') && <>
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Total', tot.all, 'text-ink'], ['Productive', tot.productive, 'text-emerald-600'], ['Neutral', tot.neutral, 'text-slate-600'], ['Unproductive', tot.unproductive, 'text-[#d41528]']].map(([l, v, c]) => <div key={l as string} className="rounded-xl border border-slate-100 px-3 py-2"><span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{l as string}</span><span className={`text-lg font-extrabold ${c}`}>{fmtMs(v as number)}</span></div>)}</div>
+        <div className="mb-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100">{CLASSES.map((c) => <div key={c} className={CLASS_BAR[c]} style={{ width: `${tot.all ? (tot[c] / tot.all) * 100 : 0}%` }} />)}</div>
+        <UsageList rows={shown} kind={tab === 'apps' ? 'app' : 'site'} />
+      </>}
+      {tab === 'mobile' && (() => { const l = mobile.screens.filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase())); return (
+        <>
+          <div className="mb-3 grid grid-cols-2 gap-2"><div className="rounded-xl border border-slate-100 px-3 py-2"><span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Mobile active</span><span className="text-lg font-extrabold">{fmtMs(mobile.activeMs)}</span></div><div className="rounded-xl border border-slate-100 px-3 py-2"><span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">App sessions</span><span className="text-lg font-extrabold">{mobile.sessions.length}</span></div></div>
+          {!l.length ? <Empty text="No mobile activity recorded" hint="Appears when the employee uses the RADNUS mobile app." /> : <ul className="divide-y divide-slate-100">{l.map((s) => <li key={s.name} className="flex items-center gap-3 py-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-purple-50 text-purple-600"><Phone2 size={17} /></span><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-sm"><span className="truncate font-semibold">{s.name}</span><span className="font-bold tabular-nums">{fmtMs(s.ms)}</span></div><div className="mt-1.5"><Bar pct={mobile.activeMs ? (s.ms / mobile.activeMs) * 100 : 0} tone="bg-purple-500" /></div></div></li>)}</ul>}
+        </>); })()}
+      {tab === 'calls' && (() => { const l = calls.filter((c) => !q || `${c.disposition} ${c.status}`.toLowerCase().includes(q.toLowerCase())); return (
+        <>
+          <div className="mb-3 grid grid-cols-3 gap-2">{[['Calls', calls.length], ['Call time', fmtMs(callMs)], ['Verified', calls.filter((c) => c.verified).length]].map(([k, v]) => <div key={k as string} className="rounded-xl border border-slate-100 px-3 py-2"><span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{k as string}</span><span className="text-lg font-extrabold">{v}</span></div>)}</div>
+          {!l.length ? <Empty text="No calls" hint="Calls made through the RADNUS mobile app appear here." /> : <ul className="divide-y divide-slate-100">{l.map((c) => <li key={c.id} className="flex items-center gap-3 py-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-purple-50 text-purple-600"><Phone size={16} /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{c.disposition} · {c.status}</p><p className="text-xs text-slate-500">{fmtClock(c.startedAt)} – {fmtClock(c.endedAt)}</p></div><span className="text-sm font-bold tabular-nums">{fmtMs(c.durationSec * 1000)}</span><Badge tone={c.verified ? 'green' : 'slate'}>{c.verified ? 'Verified' : 'App timer'}</Badge></li>)}</ul>}
+        </>); })()}
+    </div>
+  );
+}

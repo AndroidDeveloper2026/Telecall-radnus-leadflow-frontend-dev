@@ -9,9 +9,10 @@ import { errMsg, fmtDateTime } from '../../utils/format';
 import { Filters, FilterBar, toParams, useLookups } from './common';
 
 const GROUPS: { title: string; items: [string, string][] }[] = [
-  { title: 'People', items: [['employee', 'Employee-wise'], ['department', 'Department-wise'], ['telecalling', 'Telecalling'], ['oc', 'OC'], ['backend', 'Backend'], ['backend-department', 'Backend departments']] },
+  { title: 'People', items: [['employee', 'Employee-wise performance'], ['department', 'Department-wise performance'], ['telecalling', 'Telecalling'], ['oc', 'OC'], ['backend', 'Backend'], ['backend-department', 'Backend departments']] },
   { title: 'Time & attendance', items: [['attendance', 'Attendance'], ['working-hours', 'Working hours'], ['idle', 'Idle time'], ['break', 'Break time'], ['missed-end-day', 'Missed End Day']] },
-  { title: 'Usage & devices', items: [['applications', 'Application usage'], ['websites', 'Website usage'], ['offline-devices', 'Offline devices']] },
+  { title: 'Calls, desktop & mobile', items: [['calls', 'Calls'], ['desktop-activity', 'Desktop activity'], ['mobile-activity', 'Mobile activity']] },
+  { title: 'Usage & devices', items: [['applications', 'Application usage'], ['websites', 'Website usage'], ['offline-devices', 'Device offline records']] },
 ];
 const cell = (v: any, t?: string) => (v === '' || v == null ? '—' : t === 'dt' ? fmtDateTime(v) : t === 'pct' ? `${v}%` : v);
 

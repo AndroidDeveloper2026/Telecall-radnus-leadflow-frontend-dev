@@ -8,13 +8,12 @@ import { Col, DataTable } from '../../components/DataTable';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg, fmtDate } from '../../utils/format';
 import { useAuth } from '../../contexts/AuthContext';
-import { activeDept } from '../../contexts/AuthContext';
 
 interface Summary { items: { employeeId: string; name: string; departments?: Department[]; status: string; total: number; pending: number; inProgress: number; followUp: number; completed: number }[]; unassigned: number }
 interface Row { _id: string; contact: { name: string; phone: string }; employee: { name: string }; assignedBy: { name: string }; status: string; assignedAt: string }
 
 export default function Assignments() {
-  const toast = useToast(); const team = useAuth().user!.role === 'COORDINATOR'; const [emp, setEmp] = useState(''); const [pg, setPg] = useState(1); const [ask, setAsk] = useState(false); const [dept, setDept] = useState(activeDept());
+  const toast = useToast(); const team = useAuth().user!.role === 'COORDINATOR'; const [emp, setEmp] = useState(''); const [pg, setPg] = useState(1); const [ask, setAsk] = useState(false); const [dept, setDept] = useState('');
   const sum = useFetch(() => get<Summary>('/assignments/summary', { department: dept || undefined }), [dept]);
   const hist = useFetch(() => get<Page<Row>>('/assignments', { employeeId: emp || undefined, page: pg, limit: 15 }), [emp, pg]);
   useSocketEvent('dashboard.refresh', () => { sum.reload(true); hist.reload(true); });

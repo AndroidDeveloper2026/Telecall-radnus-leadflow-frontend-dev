@@ -1,7 +1,7 @@
 import { ReactNode, useMemo, useState } from 'react';
-import { Briefcase, Headphones, Network } from 'lucide-react';
+import { Briefcase, Headphones, Monitor, Moon, Network, Smartphone, Sun } from 'lucide-react';
 import { Badge } from '../../components/ui';
-import { Page, User, WpCategory, WpDept, WpState } from '../../types';
+import { Page, User, WpCategory, WpDept, WpDevStatus, WpState } from '../../types';
 import { addDays, todayStr } from '../../utils/format';
 import { get } from '../../services/api';
 import { useFetch } from '../../hooks/hooks';
@@ -17,6 +17,15 @@ export const CAT: Record<WpCategory, { label: string; tone: string; icon: typeof
 };
 export const StateBadge = ({ s }: { s: WpState }) => <Badge tone={STATE[s]?.tone || 'slate'} dot>{STATE[s]?.label || s}</Badge>;
 export const CatBadge = ({ c }: { c: WpCategory }) => <Badge tone={CAT[c].tone}>{CAT[c].label}</Badge>;
+export const DEV_STATUS: Record<WpDevStatus, { label: string; tone: string }> = { ONLINE: { label: 'Online', tone: 'green' }, BACKGROUND: { label: 'Online (background)', tone: 'yellow' }, OFFLINE: { label: 'Offline', tone: 'red' }, NONE: { label: 'Not connected', tone: 'slate' } };
+export const DevBadge = ({ s }: { s: WpDevStatus }) => <Badge tone={DEV_STATUS[s].tone} dot>{DEV_STATUS[s].label}</Badge>;
+/** Small desktop / phone chips for tables: colour = connection state. */
+export const DeviceChips = ({ devices }: { devices: { type: string; status: WpDevStatus }[] }) => {
+  const by = (t: string) => { const l = devices.filter((d) => d.type === t); return l.some((d) => d.status === 'ONLINE') ? 'ONLINE' : l.some((d) => d.status === 'BACKGROUND') ? 'BACKGROUND' : l.length ? 'OFFLINE' : 'NONE'; };
+  const cls: Record<string, string> = { ONLINE: 'bg-emerald-50 text-emerald-600', BACKGROUND: 'bg-amber-50 text-amber-600', OFFLINE: 'bg-red-50 text-[#d41528]', NONE: 'bg-slate-100 text-slate-300' };
+  return <span className="inline-flex gap-1.5">{(['DESKTOP', 'MOBILE'] as const).map((t) => <span key={t} title={`${t === 'DESKTOP' ? 'Desktop' : 'Mobile'}: ${DEV_STATUS[by(t) as WpDevStatus].label}`} className={`grid h-7 w-7 place-items-center rounded-lg ${cls[by(t)]}`}>{t === 'DESKTOP' ? <Monitor size={14} /> : <Smartphone size={14} />}</span>)}</span>;
+};
+export function useWpTheme() { const [dark, setDark] = useState(() => { try { return localStorage.getItem('wp-theme') === 'dark'; } catch { return false; } }); const toggle = () => setDark((d) => { const n = !d; try { localStorage.setItem('wp-theme', n ? 'dark' : 'light'); } catch { /* ignore */ } return n; }); return { dark, toggle }; }
 export const CLASS_TONE: Record<string, string> = { productive: 'green', neutral: 'slate', unproductive: 'red' };
 export const CLASS_BAR: Record<string, string> = { productive: 'bg-emerald-500', neutral: 'bg-slate-400', unproductive: 'bg-[#d41528]' };
 export const CLASS_LABEL: Record<string, string> = { productive: 'Productive', neutral: 'Neutral', unproductive: 'Unproductive' };
@@ -26,6 +35,7 @@ export const Bar = ({ pct, tone = 'bg-emerald-500' }: { pct: number; tone?: stri
 );
 
 /** WorkPulse-branded module header (dark + red, like the desktop app). */
+export const ThemeButton = ({ dark, toggle }: { dark: boolean; toggle: () => void }) => <button onClick={toggle} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-white/20">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>;
 export const Brand = ({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) => (
   <div className="relative mb-6 overflow-hidden rounded-3xl bg-[#0f0f14] px-6 py-5 text-white shadow-card">
     <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[#d41528]/30 blur-3xl" />
@@ -39,12 +49,12 @@ export const Brand = ({ title, sub, children }: { title: string; sub: string; ch
   </div>
 );
 
-export const Kpi = ({ icon, label, value, tone = 'slate', onClick, active }: { icon: ReactNode; label: string; value: ReactNode; tone?: string; onClick?: () => void; active?: boolean }) => {
+export const Kpi = ({ icon, label, value, tone = 'slate', onClick, active, sub }: { icon: ReactNode; label: string; value: ReactNode; tone?: string; onClick?: () => void; active?: boolean; sub?: string }) => {
   const T: Record<string, string> = { green: 'bg-[#e1f7ea] text-emerald-600', yellow: 'bg-[#fff1da] text-amber-500', blue: 'bg-[#e8ebff] text-[#4455e0]', red: 'bg-[#ffe6ee] text-[#d41528]', purple: 'bg-brand-100 text-brand-600', slate: 'bg-slate-100 text-slate-600' };
   return (
-    <button type="button" onClick={onClick} disabled={!onClick} className={`flex items-center gap-3 rounded-2xl border bg-white p-3.5 text-left shadow-sm transition ${onClick ? 'hover:border-[#d41528]/40 hover:shadow-md' : 'cursor-default'} ${active ? 'border-[#d41528] ring-2 ring-[#d41528]/15' : 'border-slate-100'}`}>
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl [&>svg]:h-5 [&>svg]:w-5 ${T[tone]}`}>{icon}</span>
-      <span className="min-w-0"><span className="block text-[11px] font-semibold uppercase leading-tight tracking-wide text-slate-500">{label}</span><span className="block truncate text-xl font-extrabold leading-tight text-ink">{value}</span></span>
+    <button type="button" onClick={onClick} disabled={!onClick} className={`flex items-center gap-2.5 rounded-2xl border bg-white p-3 text-left shadow-sm transition ${onClick ? 'hover:border-[#d41528]/40 hover:shadow-md' : 'cursor-default'} ${active ? 'border-[#d41528] ring-2 ring-[#d41528]/15' : 'border-slate-100'}`}>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px] ${T[tone]}`}>{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold uppercase leading-tight tracking-wide text-slate-500">{label}</span><span className="block whitespace-nowrap text-lg font-extrabold leading-tight text-ink">{value}</span>{sub && <span className="block text-[11px] leading-tight text-slate-500">{sub}</span>}</span>
     </button>
   );
 };
@@ -56,8 +66,8 @@ export const SubTabs = <T extends string>({ tabs, value, onChange }: { tabs: { k
 );
 
 /* ---------- filters ---------- */
-export interface Filters { category: string; department: string; coordinatorId: string; search: string; state: string; online: string; attendance: string; from: string; to: string }
-export const initFilters = (): Filters => ({ category: '', department: '', coordinatorId: '', search: '', state: '', online: '', attendance: '', from: todayStr(), to: todayStr() });
+export interface Filters { device: string; category: string; department: string; coordinatorId: string; search: string; state: string; online: string; attendance: string; from: string; to: string }
+export const initFilters = (): Filters => ({ device: '', category: '', department: '', coordinatorId: '', search: '', state: '', online: '', attendance: '', from: todayStr(), to: todayStr() });
 export const useFilters = () => { const [f, setF] = useState<Filters>(initFilters); return { f, set: (p: Partial<Filters>) => setF((x) => ({ ...x, ...p })), reset: () => setF(initFilters()) }; };
 export const toParams = (f: Filters) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')) as Record<string, string>;
 
@@ -95,11 +105,12 @@ export function FilterBar({ f, set, admin, showState = true, lookups }: { f: Fil
           {(!f.category || f.category === 'TELECALLING' || f.category === 'OC') && <optgroup label="Telecalling / OC"><option value="ADMISSION">Admission</option><option value="LOAN">Loan</option></optgroup>}
           {(!f.category || f.category === 'BACKEND') && deptOptions.length > 0 && <optgroup label="Backend departments">{deptOptions.map((d) => <option key={d._id} value={d._id}>{d.name}{d.active ? '' : ' (inactive)'}</option>)}</optgroup>}
         </select>
+        <select className={sel} value={f.device} onChange={(e) => set({ device: e.target.value })} aria-label="Device type"><option value="">Desktop + mobile</option><option value="DESKTOP">Has desktop</option><option value="MOBILE">Has mobile</option></select>
         {admin && <select className={sel} value={f.coordinatorId} onChange={(e) => set({ coordinatorId: e.target.value })} aria-label="Coordinator"><option value="">All coordinators</option>{lookups.coords.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>}
         {showState && <select className={sel} value={f.state} onChange={(e) => set({ state: e.target.value })} aria-label="Status"><option value="">Any status</option>{(['WORKING', 'IDLE', 'ON_BREAK', 'OFFLINE', 'NOT_STARTED', 'ENDED', 'ABSENT'] as WpState[]).map((s) => <option key={s} value={s}>{STATE[s].label}</option>)}</select>}
         <select className={sel} value={f.attendance} onChange={(e) => set({ attendance: e.target.value })} aria-label="Attendance"><option value="">Any attendance</option><option value="PRESENT">Present</option><option value="ABSENT">Absent</option><option value="LATE">Late arrivals</option><option value="MISSED_END">Missed End Day</option></select>
         <select className={sel} value={f.online} onChange={(e) => set({ online: e.target.value })} aria-label="Online"><option value="">Online + offline</option><option value="true">Online</option><option value="false">Offline</option></select>
-        {(f.category || f.department || f.coordinatorId || f.search || f.state || f.online || f.attendance) && <button className="text-sm font-semibold text-[#d41528] hover:underline" onClick={() => set({ category: '', department: '', coordinatorId: '', search: '', state: '', online: '', attendance: '' })}>Clear filters</button>}
+        {(f.category || f.department || f.coordinatorId || f.search || f.state || f.online || f.attendance || f.device) && <button className="text-sm font-semibold text-[#d41528] hover:underline" onClick={() => set({ category: '', department: '', coordinatorId: '', search: '', state: '', online: '', attendance: '', device: '' })}>Clear filters</button>}
       </div>
     </div>
   );

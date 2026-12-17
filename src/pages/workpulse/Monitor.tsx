@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { Activity, AlarmClock, Coffee, Gauge, Hourglass, Timer, UserCheck, UserMinus, Users, UserX, WifiOff, ClipboardX } from 'lucide-react';
+import { Activity, AlarmClock, Coffee, Gauge, Hourglass, Phone, Smartphone, Timer, UserCheck, UserMinus, Users, UserX, WifiOff, ClipboardX } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { get } from '../../services/api';
 import { useDebounce, useFetch, useSocketEvent } from '../../hooks/hooks';
 import { Empty, ErrorState, Loading } from '../../components/ui';
 import { WpOverview } from '../../types';
 import { fmtAgo, fmtClock, fmtMs, todayStr } from '../../utils/format';
-import { Bar, CAT, CatBadge, Filters, FilterBar, Kpi, StateBadge, toParams, useLookups } from './common';
+import { Bar, CAT, CatBadge, DeviceChips, Filters, FilterBar, Kpi, StateBadge, toParams, useLookups } from './common';
 import { EmployeeDetail } from './EmployeeDetail';
 
 export function Monitor({ admin, f, set }: { admin: boolean; f: Filters; set: (p: Partial<Filters>) => void }) {
@@ -24,7 +24,7 @@ export function Monitor({ admin, f, set }: { admin: boolean; f: Filters; set: (p
   return (
     <>
       <FilterBar f={f} set={set} admin={admin} lookups={lookups} />
-      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
         <Kpi tone="slate" icon={<Users />} label="Total employees" value={s?.total ?? '—'} />
         <Kpi tone="green" icon={<UserCheck />} label={range ? 'Present (any day)' : 'Present'} value={s?.present ?? '—'} onClick={() => toggle('attendance', 'PRESENT')} active={f.attendance === 'PRESENT'} />
         <Kpi tone="green" icon={<Activity />} label="Working now" value={s?.working ?? '—'} onClick={() => toggle('state', 'WORKING')} active={f.state === 'WORKING'} />
@@ -37,6 +37,8 @@ export function Monitor({ admin, f, set }: { admin: boolean; f: Filters; set: (p
         <Kpi tone="green" icon={<Timer />} label="Total working time" value={s ? fmtMs(s.activeMs) : '—'} />
         <Kpi tone="yellow" icon={<UserMinus />} label="Total idle time" value={s ? fmtMs(s.idleMs) : '—'} />
         <Kpi tone="blue" icon={<Gauge />} label="Total break time" value={s ? fmtMs(s.breakMs) : '—'} />
+        <Kpi tone="purple" icon={<Phone />} label="Total call time" value={s ? fmtMs(s.callMs) : '—'} />
+        <Kpi tone="purple" icon={<Smartphone />} label="Mobile active time" value={s ? fmtMs(s.mobileActiveMs) : '—'} />
       </div>
       <div className="mb-6 grid gap-3 md:grid-cols-3">
         {s?.byCategory.map((c) => { const C = CAT[c.category], Icon = C.icon; return (
@@ -49,18 +51,19 @@ export function Monitor({ admin, f, set }: { admin: boolean; f: Filters; set: (p
       <div className="card overflow-hidden">
         {error ? <ErrorState msg={error} retry={reload} /> : loading && !data ? <Loading /> : (
           <div className="overflow-x-auto px-3 py-2 sm:px-5">
-            <table className="w-full min-w-[1080px]">
-              <thead><tr><th>Employee</th><th>Category · Department</th><th>Coordinator</th><th>Status</th>{range ? <><th>Present</th><th>Late</th><th>Missed End</th></> : <><th>Check-in</th><th>Check-out</th></>}<th>Working</th><th>Idle</th><th>Break</th><th className="w-36">Productivity</th>{!range && <th>Heartbeat</th>}</tr></thead>
+            <table className="w-full min-w-[1240px]">
+              <thead><tr><th>Employee</th><th>Category · Department</th><th>Coordinator</th><th>Status</th><th>Devices</th>{range ? <><th>Present</th><th>Late</th><th>Missed End</th></> : <><th>Check-in</th><th>Check-out</th></>}<th>Working</th><th>Call</th><th>Idle</th><th>Break</th><th className="w-36">Productivity</th>{!range && <th>Heartbeat</th>}</tr></thead>
               <tbody>{data?.items.map((r) => (
                 <tr key={r.employee._id} onClick={() => open(r.employee._id)} className="cursor-pointer transition-colors hover:bg-slate-50">
                   <td><p className="font-bold text-ink">{r.employee.name}</p><p className="text-xs text-slate-500">{r.employee.code || r.employee.email}</p></td>
                   <td><CatBadge c={r.employee.category} /><p className="mt-1 text-xs font-medium text-slate-600">{r.employee.department}</p></td>
                   <td className="text-sm text-slate-600">{r.employee.coordinator?.name || <span className="text-slate-400">Unassigned</span>}</td>
                   <td><StateBadge s={r.state} />{r.missedEnd && !range && <span className="mt-1 block text-[11px] font-semibold text-brand-600">Missed End Day</span>}</td>
+                  <td><DeviceChips devices={r.devices} /></td>
                   {range ? <><td className="tabular-nums">{r.daysPresent}</td><td className="tabular-nums">{r.lateDays || '—'}</td><td className="tabular-nums">{r.missedEndDays || '—'}</td></> : <>
                     <td className="whitespace-nowrap tabular-nums">{fmtClock(r.startAt)}{r.lateByMin > 0 && <span className="ml-1.5 rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-500">+{r.lateByMin}m</span>}</td>
                     <td className="whitespace-nowrap tabular-nums">{r.endAt ? fmtClock(r.endAt) : '—'}</td></>}
-                  <td className="font-semibold tabular-nums">{fmtMs(r.activeMs)}</td><td className="tabular-nums text-amber-600">{fmtMs(r.idleMs)}</td><td className="tabular-nums text-blue-600">{fmtMs(r.breakMs)}</td>
+                  <td className="font-semibold tabular-nums">{fmtMs(r.activeMs)}</td><td className="tabular-nums text-fuchsia-600">{fmtMs(r.callMs)}</td><td className="tabular-nums text-amber-600">{fmtMs(r.idleMs)}</td><td className="tabular-nums text-blue-600">{fmtMs(r.breakMs)}</td>
                   <td>{r.productivity.trackedMs ? <div className="flex items-center gap-2"><Bar pct={r.productivity.pct} /><span className="w-12 shrink-0 text-right text-xs font-bold tabular-nums">{r.productivity.pct}%</span></div> : <span className="text-slate-400">—</span>}</td>
                   {!range && <td className="whitespace-nowrap text-xs text-slate-500"><span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${r.online ? 'bg-emerald-500' : 'bg-slate-300'}`} />{r.lastSeenAt ? fmtAgo(r.lastSeenAt) : 'never'}</td>}
                 </tr>))}</tbody>

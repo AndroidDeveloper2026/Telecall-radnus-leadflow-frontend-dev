@@ -10,13 +10,12 @@ import { Col, DataTable } from '../../components/DataTable';
 import UploadBox from '../../components/UploadBox';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg, PRIORITY } from '../../utils/format';
-import { activeDept } from '../../contexts/AuthContext';
 
 export const useEmployees = () => { const { user } = useAuth(); return useFetch(() => (user?.role === 'COORDINATOR' ? get<{ items: User[] }>('/team/members') : get<Page<User>>('/employees', { limit: 100, status: 'ACTIVE', sort: 'name', order: 'asc' })), []); };
 
 export default function Contacts() {
   const [sp] = useSearchParams(); const toast = useToast(); const { user } = useAuth(); const isAdmin = user!.role === 'ADMIN';
-  const [search, setSearch] = useState(sp.get('search') || ''); const [status, setStatus] = useState(''); const [assigned, setAssigned] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const [search, setSearch] = useState(sp.get('search') || ''); const [status, setStatus] = useState(''); const [assigned, setAssigned] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, status, assigned, dept]);
   const emps = useEmployees(); const coord = user!.role === 'COORDINATOR';
   const stats = useFetch(() => get<AdminStats>(coord ? '/dashboard/team' : '/dashboard/admin', { department: dept || undefined }), [coord, dept]);
@@ -35,7 +34,7 @@ export default function Contacts() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return; setBusy(true);
-    if (!form.department) { toast.err('Choose a department (Admission or Loan)'); setBusy(false); return; }
+    if (!form.department) { toast.err('Choose a department'); setBusy(false); return; }
     const body = { department: form.department, name: form.name, phone: form.phone, email: form.email || undefined, company: form.company || undefined, city: form.city || undefined, priority: Number(form.priority || 2) };
     try { form._id ? await patch(`/contacts/${form._id}`, body) : await post('/contacts', body); toast.ok(form._id ? 'Contact updated' : 'Contact added'); setForm(null); reload(true); } catch (x) { toast.err(errMsg(x)); } finally { setBusy(false); }
   };

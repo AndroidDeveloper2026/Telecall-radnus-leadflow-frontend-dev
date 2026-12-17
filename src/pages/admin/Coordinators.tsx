@@ -7,10 +7,9 @@ import { Badge, Confirm, DeptBadge, DeptFilter, Field, Modal, PageHeader, Presen
 import { Col, DataTable } from '../../components/DataTable';
 import { useToast } from '../../contexts/ToastContext';
 import { errMsg } from '../../utils/format';
-import { activeDept } from '../../contexts/AuthContext';
 
 export default function Coordinators() {
-  const toast = useToast(); const [search, setSearch] = useState(''); const [dept, setDept] = useState(activeDept()); const [pg, setPg] = useState(1); const q = useDebounce(search);
+  const toast = useToast(); const [search, setSearch] = useState(''); const [dept, setDept] = useState(''); const [pg, setPg] = useState(1); const q = useDebounce(search);
   useEffect(() => setPg(1), [q, dept]);
   const { data, loading, error, reload } = useFetch(() => get<Page<User>>('/coordinators', { search: q, department: dept || undefined, page: pg, limit: 15 }), [q, dept, pg]);
   const emps = useFetch(() => get<Page<User>>('/employees', { limit: 100, status: 'ACTIVE', sort: 'name', order: 'asc' }), []);
@@ -21,7 +20,7 @@ export default function Coordinators() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return; setBusy(true);
     try {
-      if (!deptOf(form)) { toast.err('Choose a department (Admission or Loan)'); setBusy(false); return; }
+      if (!deptOf(form)) { toast.err('Choose a department'); setBusy(false); return; }
       if (form._id) await patch(`/coordinators/${form._id}`, { name: form.name, email: form.email, phone: form.phone || undefined, department: deptOf(form) });
       else await post('/coordinators', { name: form.name, email: form.email, phone: form.phone || undefined, password: form.password, department: deptOf(form) });
       toast.ok(form._id ? 'Coordinator updated' : 'Coordinator created'); setForm(null); reload(true);

@@ -5,6 +5,7 @@ import AppLayout from './layouts/AppLayout';
 import Login from './pages/Login';
 import Settings from './pages/Settings';
 import { Loading } from './components/ui';
+import { useDepartments } from './hooks/useDepartments';
 import { Role } from './types';
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
@@ -13,8 +14,8 @@ const Contacts = lazy(() => import('./pages/admin/Contacts'));
 const Assignments = lazy(() => import('./pages/admin/Assignments'));
 const CallLogs = lazy(() => import('./pages/admin/CallLogs'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
+const LeadDepartments = lazy(() => import('./pages/admin/LeadDepartments'));
 const Coordinators = lazy(() => import('./pages/admin/Coordinators'));
-const Departments = lazy(() => import('./pages/admin/Departments'));
 const WorkPulse = lazy(() => import('./pages/workpulse'));
 const TeamDashboard = lazy(() => import('./pages/coordinator/TeamDashboard'));
 const MyTeam = lazy(() => import('./pages/coordinator/MyTeam'));
@@ -33,6 +34,7 @@ function Guard({ role, children }: { role?: Role | Role[]; children: JSX.Element
 const Home = () => { const { user } = useAuth(); return user!.role === 'ADMIN' ? <AdminDashboard /> : user!.role === 'COORDINATOR' ? <TeamDashboard /> : <Queue />; };
 
 export default function App() {
+  useDepartments(); // re-render pages when the department list changes
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
@@ -43,10 +45,10 @@ export default function App() {
           <Route path="contacts" element={<Guard role={['ADMIN', 'COORDINATOR']}><Contacts /></Guard>} />
           <Route path="assignments" element={<Guard role={['ADMIN', 'COORDINATOR']}><Assignments /></Guard>} />
           <Route path="coordinators" element={<Guard role="ADMIN"><Coordinators /></Guard>} />
+          <Route path="departments" element={<Guard role={['ADMIN', 'COORDINATOR']}><LeadDepartments /></Guard>} />
           <Route path="my-team" element={<Guard role="COORDINATOR"><MyTeam /></Guard>} />
           <Route path="call-logs" element={<Guard role={['ADMIN', 'COORDINATOR']}><CallLogs /></Guard>} />
           <Route path="reports" element={<Guard role="ADMIN"><Reports /></Guard>} />
-          <Route path="departments" element={<Guard role={['ADMIN', 'COORDINATOR']}><Departments /></Guard>} />
           <Route path="workpulse" element={<Guard role={['ADMIN', 'COORDINATOR']}><WorkPulse /></Guard>} />
           <Route path="my-contacts" element={<Guard role="EMPLOYEE"><MyContacts /></Guard>} />
           <Route path="follow-ups" element={<Guard role="EMPLOYEE"><MyContacts followUps /></Guard>} />
